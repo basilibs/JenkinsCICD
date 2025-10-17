@@ -1,0 +1,467 @@
+credentials:
+  system:
+    domainCredentials:
+    - credentials:
+      - string:
+          description: "Token for SonarQubeEnterprise"
+          id: "sonarqube-auth-token"
+          scope: GLOBAL
+          secret: "{AQAAABAAAAAwXDvUNZQWzsGp5JKt8IQDB/nHVlUoKk/6IFOXZeO0QStRCNDzglwIIsnCafXJZsi0nBLqbW9HOfHt6jGBOWnaxA==}"
+      - usernamePassword:
+          description: "Bitbucket Repository Access username password"
+          id: "Bitbucket_Cred"
+          password: "{AQAAABAAAAAgW9dwBrlxbdw94x44tcDQK/EdZ9fpLFW5knftNrQB3d4GvjuYQpQWp5vm/1/qYTgW}"
+          scope: GLOBAL
+          username: "jenkins_ilogistics"
+      - usernamePassword:
+          description: "ArgoCD Login username password"
+          id: "ArgoCD-Login"
+          password: "{AQAAABAAAAAghqfnJWdZ7tD/5kO7rlsmAug9/On7OCQ/GPBSmNZtXKcwwhKnx54u8c95jmOBUYkh}"
+          scope: GLOBAL
+          username: "admin"
+jenkins:
+  agentProtocols:
+  - "JNLP4-connect"
+  - "Ping"
+  authorizationStrategy:
+    roleBased:
+      roles:
+        global:
+        - entries:
+          - user: "admin"
+          - user: "devops"
+          name: "admin"
+          pattern: ".*"
+          permissions:
+          - "Overall/Read"
+          - "Overall/Administer"
+        - name: "devops"
+          pattern: ".*"
+          permissions:
+          - "Overall/Read"
+          - "Overall/Administer"
+        - entries:
+          - group: "team_ivv"
+          name: "team_ivv"
+          pattern: ".*"
+          permissions:
+          - "Job/Cancel"
+          - "Overall/Read"
+          - "Job/Build"
+          - "Job/Read"
+          - "Job/Workspace"
+          - "View/Read"
+          - "View/Configure"
+        - name: "teamdev"
+          pattern: ".*"
+          permissions:
+          - "Agent/Provision"
+          - "Overall/Read"
+          - "Job/Build"
+          - "Run/Update"
+          - "Credentials/ManageDomains"
+          - "Job/Read"
+          - "Agent/Build"
+          - "Credentials/View"
+          - "Agent/Connect"
+          - "Credentials/Update"
+          - "Run/Replay"
+        items:
+        - entries:
+          - user: "devops"
+          name: "devops"
+          pattern: ".*"
+          permissions:
+          - "Job/Release"
+          - "Job/Move"
+          - "Job/Build"
+          - "Credentials/Delete"
+          - "Credentials/ManageDomains"
+          - "View/Create"
+          - "Job/Read"
+          - "Credentials/Update"
+          - "Job/Delete"
+          - "View/Configure"
+          - "Metrics/HealthCheck"
+          - "Metrics/ThreadDump"
+          - "SCM/Tag"
+          - "Job/Create"
+          - "Job/Discover"
+          - "Credentials/View"
+          - "Run/Delete"
+          - "Job/Cancel"
+          - "Run/Update"
+          - "Credentials/Create"
+          - "View/Delete"
+          - "Job/Configure"
+          - "Metrics/View"
+          - "Job Config History/DeleteEntry"
+          - "Job/Workspace"
+          - "View/Read"
+        - entries:
+          - group: "team_ivv"
+          name: "team_ivv"
+          pattern: "(?i)IVV_Jobs($|/.*)"
+          permissions:
+          - "Job/Cancel"
+          - "Job/Build"
+          - "Job/Read"
+          - "Job/Workspace"
+          - "View/Read"
+          - "View/Configure"
+  clouds:
+  - kubernetes:
+      jenkinsTunnel: "jenkinscicd-saas-ilogistics-chart-jenkins-agent.jenkins.svc.cluster.local:50000"
+      jenkinsUrl: "http://jenkinscicd-saas-ilogistics-chart-jenkins.jenkins.svc.cluster.local:8080"
+      name: "kubernetes"
+      namespace: "jenkins"
+      podLabels:
+      - key: "jenkins/jenkinscicd-jenkins-agent"
+        value: "true"
+      serverUrl: "https://kubernetes.default"
+      templates:
+      - containers:
+        - args: "^${computer.jnlpmac} ^${computer.name}"
+          envVars:
+          - envVar:
+              key: "JENKINS_URL"
+              value: "http://jenkinscicd-saas-ilogistics-chart-jenkins.jenkins.svc.cluster.local:8080/"
+          image: "058775565944.dkr.ecr.ap-south-1.amazonaws.com/saas_ths_erl_jenkins_baseimage:jenkinsagnt_v27"
+          livenessProbe:
+            failureThreshold: 0
+            initialDelaySeconds: 0
+            periodSeconds: 0
+            successThreshold: 0
+            timeoutSeconds: 0
+          name: "jnlp"
+          privileged: true
+          resourceLimitCpu: "2000m"
+          resourceLimitMemory: "16Gi"
+          resourceRequestCpu: "1500m"
+          resourceRequestMemory: "8Gi"
+          workingDir: "/home/jenkins/agent"
+        envVars:
+        - envVar:
+            key: "JAVA_HOME"
+            value: "/data/DevJenkins/tools/amazon-corretto-17.0.10.7.1-linux-aarch64"
+        - envVar:
+            key: "MAVEN_HOME"
+            value: "/data/DevJenkins/tools/maven/current/bin"
+        - envVar:
+            key: "NODE_HOME"
+            value: "/data/DevJenkins/tools/node-v22.1.0-linux-arm64"
+        id: "28872d2afb68c5302d48b8a9ca2bf9b807ac484486216776597abff4ec6c57c3"
+        label: "jenkinscicd-jenkins-agent agent"
+        name: "default"
+        namespace: "jenkins"
+        nodeSelector: "namespace=jenkins,service=agent"
+        nodeUsageMode: NORMAL
+        podRetention: "onFailure"
+        serviceAccount: "jenkinscicd-saas-ilogistics-chart-jenkins-agent"
+        slaveConnectTimeout: 10000
+        slaveConnectTimeoutStr: "10000"
+        volumes:
+        - persistentVolumeClaim:
+            claimName: "efs-erl-pvc"
+            mountPath: "/application"
+            readOnly: false
+        yamlMergeStrategy: "override"
+  crumbIssuer:
+    standard:
+      excludeClientIPFromCrumb: true
+  disableRememberMe: false
+  disabledAdministrativeMonitors:
+  - "OldData"
+  - "hudson.util.DoubleLaunchChecker"
+  - "jenkins.monitor.JavaVersionRecommendationAdminMonitor-11-2024-09-30-DANGER"
+  - "org.jenkinsci.plugins.rolestrategy.NamingStrategyAdministrativeMonitor"
+  - "hudson.diagnosis.ReverseProxySetupMonitor"
+  labelAtoms:
+  - name: "agent"
+  - name: "built-in"
+  - name: "jenkinscicd-jenkins-agent"
+  log:
+    recorders:
+    - loggers:
+      - level: "ALL"
+      name: "JcasC-logs"
+  markupFormatter: "plainText"
+  mode: NORMAL
+  myViewsTabBar: "standard"
+  nodeMonitors:
+  - "architecture"
+  - "clock"
+  - diskSpace:
+      freeSpaceThreshold: "1GiB"
+      freeSpaceWarningThreshold: "2GiB"
+  - "swapSpace"
+  - tmpSpace:
+      freeSpaceThreshold: "1GiB"
+      freeSpaceWarningThreshold: "2GiB"
+  - "responseTime"
+  numExecutors: 0
+  primaryView:
+    all:
+      name: "all"
+  projectNamingStrategy: "standard"
+  quietPeriod: 5
+  remotingSecurity:
+    enabled: true
+  scmCheckoutRetryCount: 0
+  securityRealm:
+    local:
+      allowsSignup: false
+      enableCaptcha: false
+      users:
+      - id: "admin"
+        name: "Jenkins Admin"
+        properties:
+        - "apiToken"
+        - "consoleUrlProvider"
+        - mailer:
+            emailAddress: "iLogistics_DevSecOps_Engineering@ibsplc.com"
+        - preferredProvider:
+            providerId: "default"
+        - timezone:
+            timeZoneName: "IST"
+        - "experimentalFlags"
+      - id: "devops"
+        name: "DevSecOps"
+        properties:
+        - "apiToken"
+        - "consoleUrlProvider"
+        - mailer:
+            emailAddress: "iLogistics_DevSecOps_Engineering@ibsplc.com"
+        - preferredProvider:
+            providerId: "default"
+        - timezone:
+            timeZoneName: "IST"
+        - "experimentalFlags"
+      - id: "teamdev"
+        name: "Devteam"
+        properties:
+        - "apiToken"
+        - "consoleUrlProvider"
+        - "myView"
+        - preferredProvider:
+            providerId: "default"
+        - "timezone"
+        - "experimentalFlags"
+        - mailer:
+            emailAddress: "iLogistics_DevSecOps_Engineering@ibsplc.com"
+  slaveAgentPort: 50000
+  systemMessage: "Welcome to iLogistics CI/CD server on EKS."
+  updateCenter:
+    sites:
+    - id: "default"
+      url: "https://updates.jenkins.io/update-center.json"
+  views:
+  - all:
+      name: "all"
+  viewsTabBar: "standard"
+globalCredentialsConfiguration:
+  configuration:
+    providerFilter: "none"
+    typeFilter: "none"
+appearance:
+  prism:
+    theme: PRISM
+security:
+  apiToken:
+    creationOfLegacyTokenEnabled: false
+    tokenGenerationOnCreationEnabled: false
+    usageStatisticsEnabled: true
+  copyartifact:
+    mode: PRODUCTION
+  cps:
+    hideSandbox: false
+  gitHooks:
+    allowedOnAgents: false
+    allowedOnController: false
+  gitHostKeyVerificationConfiguration:
+    sshHostKeyVerificationStrategy: "knownHostsFileVerificationStrategy"
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: true
+  sSHD:
+    port: -1
+  scriptApproval:
+    forceSandbox: false
+unclassified:
+  artifactoryBuilder:
+    jfrogPipelinesServer:
+      bypassProxy: false
+      connectionRetries: 3
+      credentialsConfig:
+        ignoreCredentialPluginDisabled: true
+        overridingCredentials: false
+        password: "{AQAAABAAAAAQhbYx0SR01HRkyT+hUO4PwNvwJMJCoKDJGYvYr7U8vFw=}"
+        username: "****"
+      timeout: 300
+    useCredentialsPlugin: false
+  bitbucketEndpointConfiguration:
+    endpoints:
+    - bitbucketCloudEndpoint:
+        enableCache: false
+        manageHooks: false
+        repositoriesCacheDuration: 0
+        teamCacheDuration: 0
+  buildDiscarders:
+    configuredBuildDiscarders:
+    - "jobBuildDiscarder"
+  buildStepOperation:
+    enabled: false
+  buildTimestamp:
+    enableBuildTimestamp: true
+    pattern: "yyyy-MM-dd HH:mm:ss z"
+    timezone: "Etc/UTC"
+  email-ext:
+    adminRequiredForTemplateTesting: false
+    allowUnregisteredEnabled: false
+    charset: "UTF-8"
+    debugMode: false
+    defaultBody: |-
+      $PROJECT_NAME - Build # $BUILD_NUMBER - $BUILD_STATUS:
+
+      Check console output at $BUILD_URL to view the results.
+    defaultContentType: "text/plain"
+    defaultSubject: "$PROJECT_NAME - Build # $BUILD_NUMBER - $BUILD_STATUS!"
+    defaultTriggerIds:
+    - "hudson.plugins.emailext.plugins.trigger.FailureTrigger"
+    maxAttachmentSize: -1
+    maxAttachmentSizeMb: -1
+    precedenceBulk: false
+    watchingEnabled: false
+  enrichedSummaryConfig:
+    enrichedSummaryEnabled: false
+    httpClientDelayBetweenRetriesInSeconds: 1
+    httpClientMaxRetries: 3
+    httpClientTimeoutInSeconds: 1
+  fingerprints:
+    fingerprintCleanupDisabled: false
+    storage: "file"
+  gitHubConfiguration:
+    apiRateLimitChecker: ThrottleForNormalize
+  gitHubPluginConfig:
+    hookUrl: "http://internal-k8s-jenkins-jenkinsc-5326cb97cd-432789639.ap-south-1.elb.amazonaws.com/github-webhook/"
+  globalTimeOutConfiguration:
+    operations:
+    - "abortOperation"
+    overwriteable: false
+  injectionConfig:
+    allowUntrusted: false
+    checkForBuildAgentErrors: false
+    enabled: false
+    enforceUrl: false
+    gradleCaptureTaskInputFiles: true
+    injectCcudExtension: false
+    injectMavenExtension: false
+    mavenCaptureGoalInputFiles: true
+  ivyBuildTrigger:
+    extendedVersionMatching: false
+  jobConfigHistory:
+    excludePattern: "queue\\.xml|nodeMonitors\\.xml|UpdateCenter\\.xml|global-build-stats|LockableResourcesManager\\\
+      .xml|MilestoneStep\\.xml|cloudbees-disk-usage-simple\\.xml"
+    saveModuleConfiguration: false
+    showBuildBadges: "always"
+    showChangeReasonCommentWindow: true
+    skipDuplicateHistory: true
+  junitTestResultStorage:
+    storage: "file"
+  location:
+    adminAddress: "address not configured yet <nobody@nowhere>"
+    url: "http://internal-k8s-jenkins-jenkinsc-5326cb97cd-432789639.ap-south-1.elb.amazonaws.com/"
+  logParser:
+    legacyFormatting: false
+  mailer:
+    charset: "UTF-8"
+    defaultSuffix: "@ibsplc.com"
+    smtpHost: "192.168.0.51"
+    smtpPort: "25"
+    useSsl: false
+    useTls: false
+  mavenModuleSet:
+    localRepository: "default"
+  nextBuilds:
+    dateFormat: "dd/MM/yyyy HH:mm z"
+    filterByView: true
+    showParameterizedWidget: false
+    showPossibleWidget: false
+  notifyBitbucket:
+    considerUnstableAsSuccess: false
+    disableInprogressNotification: false
+    ignoreUnverifiedSsl: true
+    includeBuildNumberInKey: false
+    prependParentProjectKey: false
+  pipelineStepsAWS:
+    enableCredentialsFromNode: false
+  pollSCM:
+    pollingThreadCount: 10
+  repository-connector:
+    repositories:
+    - id: "central"
+      releaseRepository:
+        checksum: "warn"
+        update: "daily"
+      snapshotRepository:
+        checksum: "warn"
+        update: "daily"
+      url: "https://repo1.maven.org/maven2"
+  scmGit:
+    addGitTagAction: false
+    allowSecondFetch: false
+    createAccountBasedOnEmail: false
+    disableGitToolChooser: false
+    hideCredentials: false
+    showEntireCommitSummaryInChanges: false
+    useExistingAccountWithSameEmail: false
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+    - credentialsId: "sonarqube-auth-token"
+      name: "SonarQubeEnterprise"
+      serverUrl: "https://sonarqube.ibsplc.com"
+      triggers:
+        skipScmCause: false
+        skipUpstreamCause: false
+  sshPublisher:
+    commonConfig:
+      disableAllExec: false
+      encryptedPassphrase: "{AQAAABAAAAAQTN98a5jBjemwzMH4PdqFdvO8NXzgnUlpG24pRHhNQj4=}"
+  subversionSCM:
+    workspaceFormat: 8
+  timestamper:
+    allPipelines: false
+    elapsedTimeFormat: "'<b>'HH:mm:ss.S'</b> '"
+    systemTimeFormat: "'<b>'HH:mm:ss'</b> '"
+  upstream:
+    globalUpstreamFilterStrategy: UseOldest
+  whitelist:
+    enabled: false
+tool:
+  git:
+    installations:
+    - home: "git"
+      name: "Default"
+  jdk:
+    installations:
+    - home: "/data/DevJenkins/tools/amazon-corretto-17.0.10.7.1-linux-aarch64"
+      name: "JAVA_17"
+  maven:
+    installations:
+    - home: "/data/DevJenkins/tools/maven/current"
+      name: "Maven361"
+  mavenGlobalConfig:
+    globalSettingsProvider: "standard"
+    settingsProvider: "standard"
+  pipelineMaven:
+    daoClass: "org.jenkinsci.plugins.pipeline.maven.dao.PipelineMavenPluginNullDao"
+    globalTraceability: false
+    triggerDownstreamUponResultAborted: false
+    triggerDownstreamUponResultFailure: false
+    triggerDownstreamUponResultNotBuilt: false
+    triggerDownstreamUponResultSuccess: true
+    triggerDownstreamUponResultUnstable: false
+  sonarRunnerInstallation:
+    installations:
+    - home: "/data/DevJenkins/tools/iLogistics_Sonar"
+      name: "SonarQubeScanner"
